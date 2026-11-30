@@ -30,8 +30,7 @@ def get_current_plugin() -> Optional[str]:
         frame = frame.f_back
 
         while frame:
-            frame_info = inspect.getframeinfo(frame)
-            file_path = frame_info.filename
+            file_path = frame.f_code.co_filename
 
             # 检查是否在 plugins 目录中
             if "/plugins/" in file_path:
@@ -53,9 +52,7 @@ def get_current_plugin() -> Optional[str]:
             frame = frame.f_back
 
         if all_plugins:
-            result = all_plugins[-1]  # 最后一个就是离 hook 调用最近的
-            logger.debug(f"[库洛签到·插件检查] 找到的插件列表: {all_plugins}, 返回: {result}")
-            return result
+            return all_plugins[-1]
     finally:
         del frame
 
