@@ -76,7 +76,7 @@ class WavesUser(User, table=True):
         return True
 
     @classmethod
-    @with_session
+    @with_read_session
     async def select_cookie(
         cls: Type[T_WavesUser],
         session: AsyncSession,
@@ -94,7 +94,7 @@ class WavesUser(User, table=True):
         return data[0].cookie if data else None
 
     @classmethod
-    @with_session
+    @with_read_session
     async def select_waves_user(
         cls: Type[T_WavesUser],
         session: AsyncSession,
@@ -119,7 +119,7 @@ class WavesUser(User, table=True):
         return data[0] if data else None
 
     @classmethod
-    @with_session
+    @with_read_session
     async def select_data_by_cookie(
         cls: Type[T_WavesUser],
         session: AsyncSession,
@@ -134,7 +134,7 @@ class WavesUser(User, table=True):
         return data[0] if data else None
 
     @classmethod
-    @with_session
+    @with_read_session
     async def get_waves_all_user(
         cls: Type[T_WavesUser],
         session: AsyncSession,
@@ -154,7 +154,7 @@ class WavesUser(User, table=True):
         return list(data)
 
     @classmethod
-    @with_session
+    @with_read_session
     async def select_data_by_cookie_and_uid(
         cls: Type[T_WavesUser],
         session: AsyncSession,
@@ -171,7 +171,7 @@ class WavesUser(User, table=True):
         return data[0] if data else None
 
     @classmethod
-    @with_session
+    @with_read_session
     async def get_active_waves_user(
         cls: Type[T_WavesUser],
         session: AsyncSession,
