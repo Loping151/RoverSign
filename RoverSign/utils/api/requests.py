@@ -1,4 +1,4 @@
-from typing import Union, Optional
+from typing import Union, ClassVar, Optional
 from datetime import datetime
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
@@ -35,7 +35,12 @@ _shared_session: ContextVar[Optional[ClientSession]] = ContextVar(
     "roversign_shared_session", default=None
 )
 
+class RoverResp(KuroApiResp):
+    notify_master: ClassVar[bool] = False
+
+
 class RoverRequest(KuroApi):
+    resp_model = RoverResp
     renew_bat = False
 
     def _proxy(self, caller: str):
