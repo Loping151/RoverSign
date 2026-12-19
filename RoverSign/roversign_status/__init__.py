@@ -1,12 +1,13 @@
 from gsuid_core.status.plugin_status import register_status
 
-from ..utils.database.models import RoverSign, WavesUser
+from ..utils.database.models import RoverSign
+from core_kuro.api import WavesUser
 from ..utils.image import get_ICON
 from ..utils.util import get_yesterday_date
 
 
 async def get_sign_num():
-    datas = await WavesUser.get_waves_all_user()
+    datas = await WavesUser.get_sign_users()
     num = 0
     for data in datas:
         if data.sign_switch != "off":

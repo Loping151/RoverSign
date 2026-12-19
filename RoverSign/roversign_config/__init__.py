@@ -1,12 +1,13 @@
+from core_kuro.api import WavesBind, login_command
+
+from gsuid_core.sv import SV, get_plugin_available_prefix
 from gsuid_core.bot import Bot
 from gsuid_core.logger import logger
 from gsuid_core.models import Event
-from gsuid_core.sv import SV, get_plugin_available_prefix
 
+from .set_config import set_config_func, get_signin_config, set_pgr_config_func
+from ..utils.util import hide_uid, get_hide_uid_pref
 from ..utils.api.api import PGR_GAME_ID, WAVES_GAME_ID
-from ..utils.database.models import WavesBind
-from ..utils.util import get_hide_uid_pref, hide_uid
-from .set_config import get_signin_config, set_config_func, set_pgr_config_func
 
 sv_rover_config = SV("RoverSign配置")
 
@@ -37,7 +38,7 @@ async def open_switch_func(bot: Bot, ev: Event):
     at_sender = True if ev.group_id else False
     uid = await WavesBind.get_uid_by_game(ev.user_id, ev.bot_id)
     if uid is None:
-        msg = f"您还未绑定鸣潮特征码, 请使用【{PREFIX}绑定uid】完成绑定！"
+        msg = f"您还未绑定鸣潮特征码, 请使用{login_command()}完成绑定！"
         return await bot.send(
             (" " if at_sender else "") + msg,
             at_sender,
@@ -47,8 +48,6 @@ async def open_switch_func(bot: Bot, ev: Event):
 
     token = await rover_api.get_self_waves_ck(uid, ev.user_id, ev.bot_id)
     if not token:
-        from ..utils.errors import WAVES_CODE_101_MSG
-
         user_pref = await get_hide_uid_pref(
             uid,
             ev.user_id,
@@ -57,7 +56,7 @@ async def open_switch_func(bot: Bot, ev: Event):
         )
         msg = (
             f"当前特征码：{hide_uid(uid, user_pref=user_pref)}\n"
-            f"{WAVES_CODE_101_MSG.rstrip(chr(10))}"
+            f"请使用{login_command()}重新登录"
         )
         return await bot.send((" " if at_sender else "") + msg, at_sender)
 
@@ -82,7 +81,7 @@ async def _handle_all_switch(bot: Bot, ev: Event):
     ]
     pgr_uids = await WavesBind.get_uid_list_by_game(ev.user_id, ev.bot_id, game_name="pgr") or []
     if not waves_uids and not pgr_uids:
-        msg = f"您还未绑定特征码, 请使用【{PREFIX}绑定uid】完成绑定！"
+        msg = f"您还未绑定特征码, 请使用{login_command()}完成绑定！"
         return await bot.send((" " if at_sender else "") + msg, at_sender)
 
     act = "开启" if "开启" in ev.command else "关闭"
@@ -92,7 +91,7 @@ async def _handle_all_switch(bot: Bot, ev: Event):
         pref = await get_hide_uid_pref(uid, ev.user_id, ev.bot_id, game_id=WAVES_GAME_ID)
         name = f"鸣潮 {hide_uid(uid, user_pref=pref)}"
         if not await rover_api.get_self_waves_ck(uid, ev.user_id, ev.bot_id):
-            lines.append(f"{name} 登录已失效，请重新登录")
+            lines.append(f"{name} 登录已失效，请使用{login_command()}重新登录")
             continue
         ev.text = "鸣潮自动签到"
         await set_config_func(ev, uid)

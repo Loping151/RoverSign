@@ -13,3 +13,6 @@ description = "RoverSign"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
+
+[tool.gsuid]
+require_plugins = [{ id = "core_kuro", min_version = "0.1.0", repo = "https://github.com/Loping151/core_kuro", branch = "main" }]

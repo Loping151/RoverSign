@@ -16,12 +16,10 @@ from ..utils.constant import BoardcastTypeEnum
 from ..utils.database.models import (
     RoverSign,
     RoverSignData,
-    WavesBind,
-    WavesUser,
 )
-from ..utils.database.rover_subscribe import WavesSubscribeReader
+from core_kuro.api import WavesSubscribe, WavesBind, WavesUser
 from ..utils.database.states import SignStatus
-from ..utils.errors import WAVES_CODE_101_MSG
+from core_kuro.api import login_command
 from ..utils.api.api import WAVES_GAME_ID, PGR_GAME_ID
 from ..utils.rover_api import rover_api
 from ..utils.util import get_hide_uid_pref, hide_uid
@@ -148,7 +146,7 @@ async def rover_sign_up_handler(bot: Bot, ev: Event):
     # 获取绑定数据
     bind_data = await WavesBind.select_data(ev.user_id, ev.bot_id)
     if not bind_data:
-        return WAVES_CODE_101_MSG
+        return f"请使用{login_command()}重新登录"
 
     # 获取所有 UID
     waves_uid_list = []
@@ -160,7 +158,7 @@ async def rover_sign_up_handler(bot: Bot, ev: Event):
         pgr_uid_list = [u for u in bind_data.pgr_uid.split("_") if u]
 
     if not waves_uid_list and not pgr_uid_list:
-        return WAVES_CODE_101_MSG
+        return f"请使用{login_command()}重新登录"
 
     # 国际服鸣潮 UID 走 launcher SDK，KuroBBS 签到接口对它无效，整体跳过
     waves_net_uid_list = [u for u in waves_uid_list if rover_api.is_net(u)]
@@ -266,7 +264,7 @@ async def rover_sign_up_handler(bot: Bot, ev: Event):
                 + ", ".join(mask_waves_uid(u) for u in waves_net_uid_list)
             )
 
-        return "\n".join(msg_list) if msg_list else WAVES_CODE_101_MSG
+        return "\n".join(msg_list) if msg_list else f"请使用{login_command()}重新登录"
 
     # 有未完成的签到，开始获取 token 并执行签到
     msg_list = []
@@ -348,7 +346,7 @@ async def rover_sign_up_handler(bot: Bot, ev: Event):
             + ", ".join(mask_waves_uid(u) for u in waves_net_uid_list)
         )
 
-    return "\n".join(msg_list) if msg_list else WAVES_CODE_101_MSG
+    return "\n".join(msg_list) if msg_list else f"请使用{login_command()}重新登录"
 
 
 # 群/频道类订阅：都按"群发"处理，与旧广播行为(频道也走 group 推送)保持一致
@@ -424,7 +422,7 @@ async def rover_auto_sign_task():
 
     if sched_bbs or sched_game or master:
         # 获取所有用户（SigninMaster 和定时任务都需要）
-        _all_user_list: List[WavesUser] = await WavesUser.get_waves_all_user()
+        _all_user_list: List[WavesUser] = await WavesUser.get_sign_users()
 
         # 获取活跃用户集合（仅签到活跃账号 / 全部签到跳过不活跃 共用）
         sign_active_only = RoverSignConfig.get_config("SignActiveUserOnly").data
@@ -781,7 +779,7 @@ async def to_board_cast_msg(
         if not bot_self_id:
             bot_self_id = await RoverSubscribe.get_group_bot(gid)
         if not bot_self_id:
-            bot_self_id = await WavesSubscribeReader.get_group_bot(gid)
+            bot_self_id = await WavesSubscribe.get_group_bot(gid)
         if not bot_self_id:
             legacy_bot_id = str(group_msgs[gid].get("bot_id", ""))
             if legacy_bot_id.isdigit():

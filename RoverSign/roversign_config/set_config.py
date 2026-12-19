@@ -5,7 +5,7 @@ from gsuid_core.models import Event
 from gsuid_core.subscribe import gs_subscribe
 
 from ..utils.api.api import PGR_GAME_ID
-from ..utils.database.models import WavesUser
+from core_kuro.api import WavesUser, login_command
 from ..utils.util import get_hide_uid_pref, hide_uid
 
 
@@ -96,7 +96,7 @@ async def set_pgr_config_func(ev: Event, pgr_uid: str = "0"):
         pgr_uid, ev.user_id, ev.bot_id, game_id=PGR_GAME_ID
     )
     if not pgr_user or not pgr_user.cookie or pgr_user.status == "无效":
-        return "战双账号登录已失效，请重新绑定！"
+        return f"战双账号登录已失效，请使用{login_command()}重新绑定！"
 
     await WavesUser.update_data_by_uid(
         uid=pgr_uid,

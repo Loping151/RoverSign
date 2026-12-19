@@ -13,14 +13,11 @@ def get_main_url():
 
 MAIN_URL = get_main_url()
 
-# 角色列表
-FIND_ROLE_LIST_URL = f"{MAIN_URL}/user/role/findRoleList"
 
 # 刷新数据
 REFRESH_URL = f"{MAIN_URL}/aki/roleBox/akiBox/refreshData"
 
 # bbs api
-GET_GOLD_URL = f"{MAIN_URL}/encourage/gold/getTotalGold"
 GET_TASK_URL = f"{MAIN_URL}/encourage/level/getTaskProcess"
 FORUM_LIST_URL = f"{MAIN_URL}/forum/list"
 LIKE_URL = f"{MAIN_URL}/forum/like"
@@ -35,9 +32,7 @@ SIGNIN_TASK_LIST_URL = f"{MAIN_URL}/encourage/signIn/initSignInV2"
 
 # game
 MR_REFRESH_URL = f"{MAIN_URL}/gamer/widget/game3/refresh"
-LOGIN_LOG_URL = f"{MAIN_URL}/user/login/log"
 
-REQUEST_TOKEN = f"{MAIN_URL}/aki/roleBox/requestToken"
 
 
 def get_local_proxy_url():

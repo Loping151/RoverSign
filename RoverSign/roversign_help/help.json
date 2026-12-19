@@ -3,6 +3,22 @@
     "desc": "该配置项仅针对个人使用",
     "data": [
       {
+        "name": "登录",
+        "desc": "登录库街区并绑定鸣潮、战双账号",
+        "eg": "登录",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "添加token",
+        "desc": "打开添加页面，或私聊发送添加token token,did",
+        "eg": "添加token",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
         "name": "签到",
         "desc": "鸣潮签到",
         "eg": "签到",

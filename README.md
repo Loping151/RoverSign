@@ -1,11 +1,12 @@
 # RoverSign
 
-鸣潮、战双、库街区签到插件，依赖 [XutheringWavesUID](https://github.com/Loping151/XutheringWavesUID) 及其数据库。
+鸣潮、战双、库街区签到插件，依赖 [core_kuro](https://github.com/Loping151/core_kuro)，无需安装鸣潮或战双插件。
 
 ## 安装
 
 ```shell
 cd gsuid_core/gsuid_core/plugins
+git clone https://github.com/Loping151/core_kuro.git
 git clone --depth=1 https://github.com/Loping151/RoverSign
 ```
 
