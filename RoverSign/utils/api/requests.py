@@ -7,7 +7,8 @@ from aiohttp import (
     TCPConnector,
     ClientSession,
 )
-from core_kuro.api import KuroApi, WavesUser, KuroApiResp, get_base_header, timed_async_cache
+from core_kuro.api import KURO_VERSION, KuroApi, WavesUser, KuroApiResp, timed_async_cache
+from core_kuro.api import get_base_header as get_kuro_header
 
 from gsuid_core.logger import logger
 
@@ -34,6 +35,13 @@ from ..api.api import (
 _shared_session: ContextVar[Optional[ClientSession]] = ContextVar(
     "roversign_shared_session", default=None
 )
+
+
+async def get_base_header():
+    header = await get_kuro_header()
+    header["version"] = KURO_VERSION  # getPostDetail 需要版本号
+    return header
+
 
 class RoverResp(KuroApiResp):
     notify_master: ClassVar[bool] = False
@@ -103,10 +111,9 @@ class RoverRequest(KuroApi):
         data = await self.refresh_data(uid, waves_user.cookie, game_id=game_id)
         if not data.success:
             if data.is_bat_token_invalid:
-                if waves_user := await self.refresh_bat_token(waves_user):
-                    return waves_user.cookie
-            else:
-                await data.mark_cookie_invalid(uid, waves_user.cookie)
+                await self.refresh_bat_token(waves_user)
+                return waves_user.cookie
+            await data.mark_cookie_invalid(uid, waves_user.cookie)
             return ""
 
         return waves_user.cookie
@@ -201,7 +208,7 @@ class RoverRequest(KuroApi):
         try:
             header = await get_base_header()
             used_headers = await self.get_used_headers(
-                cookie=token, uid=roleId, needToken=True
+                cookie=token, uid=roleId, needToken=True, game_id=None
             )
             header.update(used_headers)
             data = {"gameId": "0"}
@@ -216,7 +223,7 @@ class RoverRequest(KuroApi):
     async def get_form_list(self, token: str):
         try:
             header = await get_base_header()
-            used_headers = await self.get_used_headers(cookie=token, uid="")
+            used_headers = await self.get_used_headers(cookie=token, uid="", game_id=None)
             header.update(used_headers)
             header.update({"version": "2.25"})
             data = {
@@ -236,7 +243,7 @@ class RoverRequest(KuroApi):
         try:
             header = await get_base_header()
             used_headers = await self.get_used_headers(
-                cookie=token, uid=roleId, needToken=True
+                cookie=token, uid=roleId, needToken=True, game_id=None
             )
             header.update(used_headers)
             data = {
@@ -255,7 +262,7 @@ class RoverRequest(KuroApi):
         try:
             header = await get_base_header()
             used_headers = await self.get_used_headers(
-                cookie=token, uid=roleId, needToken=True
+                cookie=token, uid=roleId, needToken=True, game_id=None
             )
             header.update(used_headers)
             data = {"gameId": "2"}
@@ -267,7 +274,7 @@ class RoverRequest(KuroApi):
         """浏览"""
         try:
             header = await get_base_header()
-            used_headers = await self.get_used_headers(cookie=token, uid=roleId)
+            used_headers = await self.get_used_headers(cookie=token, uid=roleId, game_id=None)
             header.update(
                 {
                     "token": token,
@@ -288,7 +295,7 @@ class RoverRequest(KuroApi):
         try:
             header = await get_base_header()
             used_headers = await self.get_used_headers(
-                cookie=token, uid=roleId, needToken=True
+                cookie=token, uid=roleId, needToken=True, game_id=None
             )
             header.update(used_headers)
             data = {"gameId": "3"}
