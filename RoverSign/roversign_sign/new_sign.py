@@ -509,6 +509,8 @@ async def rover_auto_sign_task():
             if want_bbs and _prefer(job.bbs_user, user):
                 job.bbs_user = user
 
+        del _all_user_list, sign_map
+
     private_waves_sign_msgs = {}
     group_waves_sign_msgs = {}
     all_waves_sign_msgs = {"failed": 0, "success": 0}
