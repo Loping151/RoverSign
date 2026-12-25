@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Type, TypeVar, Optional
 
 from sqlmodel import Field, select
-from sqlalchemy import delete, null
+from sqlalchemy import delete, func, null, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel as PydanticBaseModel
 from gsuid_core.utils.database.startup import exec_list
@@ -196,6 +196,27 @@ class RoverSign(BaseIDModel, table=True):
         )
         result = await session.execute(sql)
         return [SignUser(*row) for row in result]
+
+    @classmethod
+    @with_read_session
+    async def get_sign_on_count(cls: Type[T_RoverSign], session: AsyncSession) -> int:
+        """开启游戏签到的账号数"""
+        sql = (
+            select(func.count())
+            .select_from(WavesUser)
+            .where(WavesUser.cookie != "")
+            .where(WavesUser.user_id != "")
+            .where(or_(WavesUser.sign_switch == null(), WavesUser.sign_switch != "off"))
+        )
+        result = await session.execute(sql)
+        return result.scalar_one()
+
+    @classmethod
+    @with_read_session
+    async def get_sign_count_by_date(cls: Type[T_RoverSign], session: AsyncSession, date: str) -> int:
+        """某日的签到记录数"""
+        result = await session.execute(select(func.count()).select_from(cls).where(cls.date == date))
+        return result.scalar_one()
 
     @classmethod
     @with_read_session

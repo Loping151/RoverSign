@@ -1,29 +1,20 @@
 from gsuid_core.status.plugin_status import register_status
 
 from ..utils.database.models import RoverSign
-from core_kuro.api import WavesUser
 from ..utils.image import get_ICON
-from ..utils.util import get_yesterday_date
+from ..utils.util import get_today_date, get_yesterday_date
 
 
 async def get_sign_num():
-    datas = await WavesUser.get_sign_users()
-    num = 0
-    for data in datas:
-        if data.sign_switch != "off":
-            num += 1
-    return num
+    return await RoverSign.get_sign_on_count()
 
 
 async def get_today_sign_num():
-    datas = await RoverSign.get_all_sign_data_by_date()
-    return len(datas)
+    return await RoverSign.get_sign_count_by_date(get_today_date())
 
 
 async def get_yesterday_sign_num():
-    yesterday = get_yesterday_date()
-    datas = await RoverSign.get_all_sign_data_by_date(date=yesterday)
-    return len(datas)
+    return await RoverSign.get_sign_count_by_date(get_yesterday_date())
 
 
 register_status(
