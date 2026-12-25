@@ -1,5 +1,6 @@
 import asyncio
 import random
+import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Literal, Optional, Tuple
 
@@ -16,6 +17,7 @@ from ..utils.constant import BoardcastTypeEnum
 from ..utils.database.models import (
     RoverSign,
     RoverSignData,
+    SignUser,
 )
 from core_kuro.api import WavesSubscribe, WavesBind, WavesUser
 from ..utils.database.states import SignStatus
@@ -353,7 +355,7 @@ async def rover_sign_up_handler(bot: Bot, ev: Event):
 _GROUP_LIKE_TYPES = ("group", "channel", "sub_channel")
 
 
-def _resolve_report_gid(user: WavesUser, sub_index: Dict):
+def _resolve_report_gid(user: SignUser, sub_index: Dict):
     """推送去向完全以「开启自动签到时创建的订阅记录」为准。
 
     返回 (gid, bot_self_id):
@@ -401,8 +403,8 @@ class _SignJob:
     """同一 cookie 的一组任务：登录一次，每个角色签一次，社区做一次"""
 
     cookie: str
-    game_users: Dict[Tuple[str, int], WavesUser] = field(default_factory=dict)
-    bbs_user: Optional[WavesUser] = None
+    game_users: Dict[Tuple[str, int], SignUser] = field(default_factory=dict)
+    bbs_user: Optional[SignUser] = None
 
 
 async def rover_auto_sign_task():
@@ -422,7 +424,7 @@ async def rover_auto_sign_task():
 
     if sched_bbs or sched_game or master:
         # 获取所有用户（SigninMaster 和定时任务都需要）
-        _all_user_list: List[WavesUser] = await WavesUser.get_sign_users()
+        _all_user_list = await RoverSign.get_sign_users()
 
         # 获取活跃用户集合（仅签到活跃账号 / 全部签到跳过不活跃 共用）
         sign_active_only = RoverSignConfig.get_config("SignActiveUserOnly").data
@@ -431,7 +433,8 @@ async def rover_auto_sign_task():
         )
         if sign_active_only or master_skip_inactive:
             active_days = RoverSignConfig.get_config("ActiveUserDays").data
-            _active_user_set = set(u.uid for u in await WavesUser.get_active_waves_user(active_days))
+            _active_since = int(time.time()) - active_days * 24 * 60 * 60
+            _active_user_set = {u.uid for u in _all_user_list if (u.last_used_time or 0) >= _active_since}
             logger.info(f"[库洛签到·签到] 活跃过滤已开启，活跃天数：{active_days}，活跃用户数：{len(_active_user_set)}")
         else:
             _active_user_set = None
@@ -451,7 +454,7 @@ async def rover_auto_sign_task():
             if rover_sign and SignStatus.bbs_sign_complete(rover_sign, bbs_link_config):
                 bbs_done_cookies.add(user.cookie)
 
-        def _prefer(prev: Optional[WavesUser], user: WavesUser) -> bool:
+        def _prefer(prev: Optional[SignUser], user: SignUser) -> bool:
             if prev is None:
                 return True
             return (prev.user_id, prev.bot_id) not in sub_index and (
@@ -525,7 +528,7 @@ async def rover_auto_sign_task():
 
     _USER_TIMEOUT = 120  # 单步超时（秒）
 
-    def _report_request_failed(user: WavesUser, res, is_game: bool):
+    def _report_request_failed(user: SignUser, res, is_game: bool):
         if res.is_token_invalid or res.is_bat_token_invalid:
             return
         gid, bot_self = _resolve_report_gid(user, sub_index)
@@ -549,7 +552,7 @@ async def rover_auto_sign_task():
             logger.error(f"[库洛签到·自动] {label} 异常: {e}")
         return None
 
-    async def _login(job: _SignJob, first: WavesUser, game_users: List[WavesUser]) -> bool:
+    async def _login(job: _SignJob, first: SignUser, game_users: List[SignUser]) -> bool:
         login_res = await rover_api.login_log(first.uid, job.cookie, game_id=first.game_id)
         if login_res.success:
             return True
@@ -564,7 +567,7 @@ async def rover_auto_sign_task():
             _report_request_failed(job.bbs_user, login_res, False)
         return False
 
-    async def _game_sign(job: _SignJob, user: WavesUser):
+    async def _game_sign(job: _SignJob, user: SignUser):
         report_gid, report_bot_self = _resolve_report_gid(user, sub_index)
         rover_sign = await RoverSign.get_sign_data(user.uid)
 
@@ -610,7 +613,7 @@ async def rover_auto_sign_task():
 
         await asyncio.sleep(random.random() * 2)
 
-    async def _bbs_task(job: _SignJob, user: WavesUser):
+    async def _bbs_task(job: _SignJob, user: SignUser):
         rover_signs = [await RoverSign.get_sign_data(uid) for uid in _token_dict.get(job.cookie, [])]
         if any(r and SignStatus.bbs_sign_complete(r, bbs_link_config) for r in rover_signs):
             logger.debug(f"[库洛签到·社区] UID {user.uid} 今日已完成，跳过")

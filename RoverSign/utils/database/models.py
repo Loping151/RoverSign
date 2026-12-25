@@ -1,7 +1,8 @@
+from dataclasses import dataclass
 from typing import Any, Dict, List, Type, TypeVar, Optional
 
 from sqlmodel import Field, select
-from sqlalchemy import delete
+from sqlalchemy import delete, null
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel as PydanticBaseModel
 from gsuid_core.utils.database.startup import exec_list
@@ -19,7 +20,7 @@ from .rover_group_activity import RoverGroupActivity  # noqa: F401
 from .rover_subscribe import RoverSubscribe
 
 from gsuid_core.server import on_core_start
-from core_kuro.api import auto_add_missing_columns
+from core_kuro.api import WavesUser, auto_add_missing_columns
 
 exec_list.extend(
     [
@@ -68,6 +69,21 @@ class RoverSignData(PydanticBaseModel):
             bbs_like=0,
             bbs_share=0,
         )
+
+
+@dataclass(slots=True)
+class SignUser:
+    user_id: str
+    bot_id: str
+    uid: str
+    cookie: str
+    did: str
+    game_id: int
+    status: Optional[str]
+    sign_switch: str
+    bbs_sign_switch: str
+    last_used_time: Optional[int]
+    bat: str = ""
 
 
 class RoverSign(BaseIDModel, table=True):
@@ -152,6 +168,34 @@ class RoverSign(BaseIDModel, table=True):
         """根据UID和日期查询签到数据"""
         date = date or get_today_date()
         return await cls._find_sign_record(session, uid, date)
+
+    @classmethod
+    @with_read_session
+    async def get_sign_users(
+        cls: Type[T_RoverSign],
+        session: AsyncSession,
+    ) -> List[SignUser]:
+        """有 cookie 的账号，只取签到用得到的字段"""
+        sql = (
+            select(
+                WavesUser.user_id,
+                WavesUser.bot_id,
+                WavesUser.uid,
+                WavesUser.cookie,
+                WavesUser.did,
+                WavesUser.game_id,
+                WavesUser.status,
+                WavesUser.sign_switch,
+                WavesUser.bbs_sign_switch,
+                WavesUser.last_used_time,
+            )
+            .where(WavesUser.cookie != null())
+            .where(WavesUser.cookie != "")
+            .where(WavesUser.user_id != null())
+            .where(WavesUser.user_id != "")
+        )
+        result = await session.execute(sql)
+        return [SignUser(*row) for row in result]
 
     @classmethod
     @with_read_session
